@@ -1,0 +1,60 @@
+CSE 351 - Programming Languages
+Term Project Report: Dead Code Elimination
+Student Name: Gokay Ertugrul
+Date: January 2026
+
+1. Introduction
+For this term project, I implemented a Dead Code Elimination (DCE) algorithm for the given Intermediate Language (IL). The main goal was to remove assignment statements that are "dead"—meaning they define variables that are never used later in the program.
+
+2. Design Approach
+The Dead Code Elimination algorithm relies on knowing which variables are "live" (needed in the future) at any point in the code.
+Normally, to find live variables, you have to analyze the code backwards (from the last line to the first).
+So, I designed my solution in three main steps, as suggested in the requirements:
+
+Step 1: Reverse the input code.
+Step 2: Process the code line by line (which is actually backwards relative to the original program). Identify live variables and print only the statements that are needed.
+Step 3: Reverse the output again to get the final optimization result in the correct order.
+
+3. Implementation Details
+
+I used C, Lex (Flex), and Yacc (Bison) for this project. Here is how I built each part:
+
+3.1 Reversing the Code (reverse.c)
+Since I needed to reverse the code twice (before and after processing), I wrote a simple C utility called `reverse.c`.
+- It reads all lines from the input.
+- Stores them in a dynamic array.
+- Prints them in reverse order.
+I used this because it was faster and cleaner than writing a shell script or relying on external tools like `tac` which might not be available everywhere.
+
+3.2 Lexer (scanner.l)
+I used Flex to handle the lexical analysis.
+- Tokens: I defined tokens for identifiers (variable names), numbers, and operators (+, -, *, /, ^, =).
+- I also handled the structural limits like curly braces `{ }` for the live variable list.
+- The lexer passes the text of identifiers (`yylval.sval`) to the parser so I can use the variable names in my logic.
+
+3.3 Parser and Logic (parser.y)
+This is where the magic happens. I used Bison to define the grammar of the IL.
+- I implemented a "Symbol Table" (a simple Linked List in C) to track the `LiveSet`.
+- Since the input is reversed, the first thing the parser sees is the `{ variable_list }` line (which is originally at the end).
+- I add these initial variables to my `LiveSet`.
+- Then, for every assignment statement `dest = src1 op src2`:
+    1. I check if `dest` is currently in the `LiveSet`.
+    2. If it is NOT in the list, it means `dest` is dead. I discard this line (Dead Code Elimination).
+    3. If it IS search in the list, it means this line is useful. I print it.
+    4. Then, I update the `LiveSet`:
+       - Remove `dest` (because we just found its definition, so it's not "live" before this point).
+       - Add `src1` and `src2` (if they are variables) to the list (because we need them to calculate `dest`).
+
+3.4 Putting it together (run.sh)
+I wrote a bash script `run.sh` to connect these parts using pipes:
+./bin/reverse < input.il | ./bin/dce_optimizer | ./bin/reverse
+
+4. How to Run
+To compile the project, I included a Makefile. Just type:
+$ make
+
+To run it on an input file:
+$ ./run.sh tests/input1.il
+
+5. Conclusion
+I successfully implemented the algorithm. I tested it with the sample inputs provided in the project description (including the complex Example 2), and my program produced the exact expected output. The generated code is clean and free of the unused assignments.
